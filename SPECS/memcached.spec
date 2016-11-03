@@ -1,9 +1,10 @@
 %define username   memcached
 %define groupname  memcached
+%bcond_without sasl
 
 Name:           memcached
 Version:        1.4.15
-Release:        9%{?dist}.1
+Release:        10%{?dist}
 Epoch:          0
 Summary:        High Performance, Distributed Memory Object Cache
 
@@ -19,6 +20,7 @@ Source1:        memcached.service
 Patch001:       memcached-manpages.patch
 Patch002:       memcached-CVE-2011-4971.patch
 Patch003:       memcached-CVE-2013-0179_7290_7291.patch
+Patch004:       memcached-CVE-2013-7239.patch
 Patch005:       memcached-ipv6.patch
 
 # Fixes
@@ -28,6 +30,9 @@ BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires:  libevent-devel
 BuildRequires:  perl(Test::More), perl(Test::Harness)
 BuildRequires:  systemd-units
+%{?with_sasl:BuildRequires: cyrus-sasl-devel}
+# For test suite
+%{?with_sasl:BuildRequires: cyrus-sasl-md5 cyrus-sasl-plain}
 
 Requires(post): systemd
 Requires(preun): systemd
@@ -59,6 +64,7 @@ access to the memcached binary include files.
 %patch001 -p1 -b .manpages
 %patch002 -p1 -b .CVE-2011-4971
 %patch003 -p1 -b .CVE-2013-0179_7290_7291
+%patch004 -p1 -b .CVE-2013-7239
 %patch005 -p1 -b .ipv6
 
 %build
@@ -66,7 +72,9 @@ access to the memcached binary include files.
 export CFLAGS="%{optflags} -pie -fpie"
 export LDFLAGS="-Wl,-z,relro,-z,now"
 
-%configure
+%configure \
+  %{?with_sasl: --enable-sasl}
+
 sed -i 's/-Werror/ /' Makefile
 make %{?_smp_mflags}
 
@@ -80,7 +88,7 @@ if [ `id -u` -ne 0 ]; then
   # build systems
   rm -f t/daemonize.t
 fi
-make test
+RUN_SASL_TESTS=1 make test
 
 %install
 rm -rf %{buildroot}
@@ -159,8 +167,10 @@ exit 0
 %{_includedir}/memcached/*
 
 %changelog
-* Thu Aug 11 2016 Miroslav Lichvar <mlichvar@redhat.com> - 0:1.4.15-9.el7_2.1
-- fix binding to IPv6 address (#1366158)
+* Tue Mar 08 2016 Miroslav Lichvar <mlichvar@redhat.com> - 0:1.4.15-10
+- fix binding to IPv6 address (#1298603)
+- enable SASL support (#1263696)
+- don't allow authentication with bad SASL credentials (CVE-2013-7239)
 
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 01.4.15-9
 - Mass rebuild 2014-01-24
