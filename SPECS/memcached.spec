@@ -6,7 +6,7 @@
 
 Name:           memcached
 Version:        1.5.9
-Release:        2%{?dist}
+Release:        3%{?dist}
 Epoch:          0
 Summary:        High Performance, Distributed Memory Object Cache
 
@@ -19,6 +19,7 @@ Source1:        memcached.sysconfig
 Patch1:         memcached-unit.patch
 Patch2:         memcached-vaend.patch
 Patch3:         memcached-lrutest.patch
+Patch4:         memcached-CVE-2019-11596.patch
 
 BuildRequires:  gcc libevent-devel systemd
 BuildRequires:  perl-generators
@@ -48,6 +49,9 @@ access to the memcached binary include files.
 %patch1 -p1 -b .unit
 %patch2 -p1 -b .vaend
 %patch3 -p1 -b .lrutest
+# #1709408 - CVE-2019-11596
+# memcached: null-pointer dereference in "lru mode" and "lru temp_ttl" causing denial of service
+%patch4 -p1 -b .lru_segfault
 
 %build
 # compile with full RELRO
@@ -127,6 +131,10 @@ exit 0
 %{_includedir}/memcached/*
 
 %changelog
+* Mon Sep 30 2019 Tomas Korbar <tkorbar@redhat.com> - 0:1.5.9-3
+- fix null-pointer dereference in "lru mode" and "lru temp_ttl" (#1709408)
+- CVE-2019-11596
+
 * Fri Feb 08 2019 Miroslav Lichvar <mlichvar@redhat.com> - 0:1.5.9-2
 - fix lru-maintainer test (#1671666)
 
