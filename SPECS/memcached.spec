@@ -1,12 +1,13 @@
 %define username   memcached
 %define groupname  memcached
 %bcond_without sasl
+%bcond_without tls
 %bcond_with seccomp
 %bcond_with tests
 
 Name:           memcached
-Version:        1.5.9
-Release:        3%{?dist}
+Version:        1.5.16
+Release:        1%{?dist}
 Epoch:          0
 Summary:        High Performance, Distributed Memory Object Cache
 
@@ -17,15 +18,14 @@ Source0:        https://www.memcached.org/files/%{name}-%{version}.tar.gz
 Source1:        memcached.sysconfig
 
 Patch1:         memcached-unit.patch
-Patch2:         memcached-vaend.patch
-Patch3:         memcached-lrutest.patch
-Patch4:         memcached-CVE-2019-11596.patch
+Patch2:         memcached-free-tls-cntxt.patch
 
 BuildRequires:  gcc libevent-devel systemd
 BuildRequires:  perl-generators
 BuildRequires:  perl(Test::More), perl(Test::Harness)
 %{?with_sasl:BuildRequires: cyrus-sasl-devel}
 %{?with_seccomp:BuildRequires: libseccomp-devel}
+%{?with_tls:BuildRequires: openssl-devel}
 
 Requires(pre):  shadow-utils
 %{?systemd_requires}
@@ -47,11 +47,7 @@ access to the memcached binary include files.
 %prep
 %setup -q
 %patch1 -p1 -b .unit
-%patch2 -p1 -b .vaend
-%patch3 -p1 -b .lrutest
-# #1709408 - CVE-2019-11596
-# memcached: null-pointer dereference in "lru mode" and "lru temp_ttl" causing denial of service
-%patch4 -p1 -b .lru_segfault
+%patch2 -p1 -b .tls-cntxt
 
 %build
 # compile with full RELRO
@@ -60,8 +56,8 @@ export LDFLAGS="-Wl,-z,relro,-z,now"
 
 %configure \
   %{?with_sasl: --enable-sasl} \
-  %{?with_seccomp: --enable-seccomp}
-
+  %{?with_seccomp: --enable-seccomp} \
+  %{?with_tls: --enable-tls}
 make %{?_smp_mflags}
 
 %check
@@ -131,6 +127,9 @@ exit 0
 %{_includedir}/memcached/*
 
 %changelog
+* Mon Mar 30 2020 Tomas Korbar <tkorbar@redhat.com> - 0:1.5.16-1
+- Rebase to version 1.5.16 (#1809536)
+
 * Mon Sep 30 2019 Tomas Korbar <tkorbar@redhat.com> - 0:1.5.9-3
 - fix null-pointer dereference in "lru mode" and "lru temp_ttl" (#1709408)
 - CVE-2019-11596
