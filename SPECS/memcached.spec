@@ -6,8 +6,8 @@
 %bcond_with tests
 
 Name:           memcached
-Version:        1.5.16
-Release:        1%{?dist}
+Version:        1.5.22
+Release:        2%{?dist}
 Epoch:          0
 Summary:        High Performance, Distributed Memory Object Cache
 
@@ -18,7 +18,21 @@ Source0:        https://www.memcached.org/files/%{name}-%{version}.tar.gz
 Source1:        memcached.sysconfig
 
 Patch1:         memcached-unit.patch
-Patch2:         memcached-free-tls-cntxt.patch
+# patches which fix severe known issues found until version 1.6.6
+Patch2:		memcached-restart-corrupted.patch
+Patch3:		memcached-fix-rejconn-counting.patch
+Patch4:		memcached-low-conns-segfault.patch
+Patch5:		memcached-metaget-errstr-init.patch
+Patch6:		memcached-sasl-config.patch
+Patch7:		memcached-sig-handler.patch
+Patch8:		memcached-tls-crt-refresh-crash.patch
+Patch9:		memcached-tls-hand-errs.patch
+Patch10:	memcached-stats.patch
+Patch11:	memcached-restart-shutdown-segfault.patch
+Patch12:	memcached-restart-del-items-fail.patch
+Patch13:	memcached-restart-double-free.patch
+Patch14:	memcached-issue685.patch
+Patch15:	memcached-test-cache-dump.patch
 
 BuildRequires:  gcc libevent-devel systemd
 BuildRequires:  perl-generators
@@ -45,9 +59,7 @@ Install memcached-devel if you are developing C/C++ applications that require
 access to the memcached binary include files.
 
 %prep
-%setup -q
-%patch1 -p1 -b .unit
-%patch2 -p1 -b .tls-cntxt
+%autosetup -p1
 
 %build
 # compile with full RELRO
@@ -127,6 +139,12 @@ exit 0
 %{_includedir}/memcached/*
 
 %changelog
+* Thu Jun 04 2020 Tomas Korbar <tkorbar@redhat.com> - 0:1.5.22-2
+- Update testing (#1809536)
+
+* Mon May 18 2020 Tomas Korbar <tkorbar@redhat.com> - 0:1.5.22-1
+- Rebase to version 1.5.22 (#1809536)
+
 * Mon Mar 30 2020 Tomas Korbar <tkorbar@redhat.com> - 0:1.5.16-1
 - Rebase to version 1.5.16 (#1809536)
 
